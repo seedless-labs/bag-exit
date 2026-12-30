@@ -5,7 +5,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 export type Source = { source: string; label: string; use: string; calls: number; endpoints: string[] };
 const META: Record<string, { label: string; use: string }> = {
-  coingecko: { label: 'CoinGecko onchain API', use: 'onchain pool, token and wallet data (exact endpoints below)' },
+  coingecko: { label: 'CoinGecko onchain API', use: 'onchain pool, trade and price data (exact endpoints below)' },
   jupiter: { label: 'Jupiter', use: 'routed quotes, the accuracy check against our maths' },
   rpc: { label: 'Solana mainnet RPC', use: 'onchain accounts read directly (exact methods below)' },
   tokensxyz: { label: 'tokens.xyz registry', use: 'solana foundation token registry listing and advisories' },
@@ -17,7 +17,7 @@ const ADDR = /[1-9A-HJ-NP-Za-km-z]{32,44}/g;
 export function classify(url: string, body?: unknown): { source: string; endpoint: string } | null {
   let u: URL; try { u = new URL(url); } catch { return null; }
   const path = u.pathname.replace(ADDR, ':addr');
-  if (u.hostname.endsWith('coingecko.com')) return { source: 'coingecko', endpoint: path.replace(/^\/api\/v3/, '') };
+  if (u.hostname.endsWith('coingecko.com') || u.hostname.endsWith('geckoterminal.com')) return { source: 'coingecko', endpoint: path.replace(/^\/api\/v[23]/, '').replace(/^\/(networks|simple)/, '/onchain/$1') };
   if (u.hostname.endsWith('jup.ag')) return { source: 'jupiter', endpoint: path };
   if (u.hostname.endsWith('tokens.xyz')) return { source: 'tokensxyz', endpoint: path };
   if (typeof body === 'string' && body.includes('"jsonrpc"')) {

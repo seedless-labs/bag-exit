@@ -72,7 +72,7 @@ async function priceOne(h: { mint: string; symbol: string; amount: number; value
   const [risk, [mi]] = await Promise.all([tokenRisk(h.mint).catch(() => ({ top10Pct: null })), mintInfo([h.mint]).catch(() => [null])]);
   try {
     const e = await exitFor(h.mint, h.amount, check);
-    const closes = e.pool ? await dailyCloses(e.pool.address) : [];
+    const closes = e.pool ? await dailyCloses(e.pool.address) : null;
     return {
       mint: h.mint, symbol: h.symbol, amount: h.amount, markUsd: e.markUsd, exitUsd: e.netUsd, haircutPct: e.haircutPct,
       impactPct: e.impactPct, method: e.method, grade: e.grade.grade, gradeReasons: e.grade.reasons,
@@ -82,7 +82,7 @@ async function priceOne(h: { mint: string; symbol: string; amount: number; value
   } catch {
     return { mint: h.mint, symbol: h.symbol, amount: h.amount, markUsd: h.valueUsd, exitUsd: 0, haircutPct: 100, impactPct: null,
       method: 'no-route', grade: 'D', gradeReasons: ['no route to USDC right now'], checked: check, jupiterGapPct: null,
-      risk: riskBand({ closes: [], top10Pct: risk.top10Pct, mintAuthority: !!mi?.mintAuthority, freezeAuthority: !!mi?.freezeAuthority }) };
+      risk: riskBand({ closes: null, top10Pct: risk.top10Pct, mintAuthority: !!mi?.mintAuthority, freezeAuthority: !!mi?.freezeAuthority }) };
   }
 }
 
