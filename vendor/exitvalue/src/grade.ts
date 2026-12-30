@@ -19,6 +19,7 @@ export function grade(g: GradeInput): Grade {
     if (g.jupiterGapPct > 5) off(35, `local vs Jupiter gap ${g.jupiterGapPct.toFixed(1)}%`);
     else if (g.jupiterGapPct > 2) off(15, `local vs Jupiter gap ${g.jupiterGapPct.toFixed(1)}%`);
   } else if (g.method === 'local-cp') off(5, 'no live Jupiter check');
+  if (Number.isNaN(g.topPoolShare)) off(5, 'pool data missing');
   if (g.topPoolShare < 0.5) off(10, 'liquidity split across pools');
   if (g.top10Pct != null && g.top10Pct > 50) off(15, `top 10 holders own ${g.top10Pct.toFixed(0)}%`);
   if (g.top10Pct == null) off(5, 'holder data missing');

@@ -45,10 +45,11 @@ export type ExitOpts = { check?: boolean; probe?: boolean };   // probe=false: k
 
 // Sell `amount` whole tokens of `mint` for USD, now.
 export async function exitValue(mint: string, amount: number, o: ExitOpts = {}): Promise<Exit> {
-  const [pools, risk, [mi]] = await Promise.all([topPools(mint), tokenRisk(mint), mintInfo([mint])]);
+  const [found, risk, [mi]] = await Promise.all([topPools(mint).catch(() => null), tokenRisk(mint), mintInfo([mint])]);
+  const pools = found ?? [];                       // lookup failed: price it on Jupiter's route, never call it unsellable
   const total = pools.reduce((a, p) => a + p.reserveUsd, 0);
   const top = pools[0];
-  const share = top && total > 0 ? top.reserveUsd / total : 0;
+  const share = !found ? NaN : top && total > 0 ? top.reserveUsd / total : 0;
   const owner = top ? (await accounts([top.address]))[0]?.owner : undefined;
   const atoms = BigInt(Math.floor(amount * 10 ** mi.decimals));
   const routed = async () => {

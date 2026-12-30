@@ -5,7 +5,7 @@ export type Band = 'low' | 'medium' | 'high' | 'extreme';
 export type Risk = { band: Band; reasons: string[] };
 
 export type RiskInput = {
-  closes: number[];             // daily closes, oldest first
+  closes: number[] | null;      // daily closes, oldest first; null = lookup failed
   top10Pct: number | null;
   mintAuthority: boolean;
   freezeAuthority: boolean;
@@ -22,8 +22,9 @@ export function dailyVolPct(closes: number[]): number | null {
 
 export function riskBand(x: RiskInput): Risk {
   let pts = 0; const why: string[] = [];
-  const vol = dailyVolPct(x.closes);
-  if (vol == null) { pts += 1; why.push('under a week of price history'); }
+  const vol = dailyVolPct(x.closes ?? []);
+  if (!x.closes) { pts += 1; why.push('price history unavailable'); }
+  else if (vol == null) { pts += 1; why.push('under a week of price history'); }
   else if (vol > 15) { pts += 2; why.push(`swings ~${vol.toFixed(0)}% a day`); }
   else if (vol > 8) { pts += 1; why.push(`swings ~${vol.toFixed(0)}% a day`); }
   if (x.top10Pct != null && x.top10Pct > 80) { pts += 2; why.push('top 10 wallets hold most of supply'); }

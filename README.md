@@ -4,7 +4,7 @@
 
 what your solana bags actually sell for, and a plan to sell them without wrecking the price.
 
-**built on coingecko onchain data:** coingecko gives us the wallet's holdings, every pool for each token, the 24h trades that set how fast a pool refills, and the daily prices behind the risk band. we add the exit math, the sell plan and the onchain guard on top.
+**built on coingecko onchain data:** solana gives us the wallet's holdings, coingecko gives us every pool for each token, the 24h trades that set how fast a pool refills, and the daily prices behind the risk band. we add the exit math, the sell plan and the onchain guard on top.
 
 **the guarantee:** every exit price is checked against a live jupiter quote for the same sell, every order is signed by your own wallet, and bag exit never holds funds. the next layer is built and tested: an onchain program (`exit_guard`) that refuses any slice that breaks your caps, running on devnet and a mainnet fork today. the live dca order on the page does not route through it yet.
 
@@ -45,14 +45,16 @@ all calls are server-side, key never leaves the server, output is our computed n
 
 | endpoint | used for |
 |---|---|
-| `onchain/wallets/{address}/balances` | the holdings list for a wallet |
 | `onchain/networks/solana/tokens/{mint}/pools` | the deepest pools per token, where exit value is computed |
-| `onchain/networks/solana/tokens/{mint}/info` | token metadata and risk inputs (risk band) |
+| `onchain/networks/solana/tokens/{mint}/info` | holder share for the risk band, when jupiter's token list has none |
 | `onchain/networks/solana/pools/{pool}/trades` | 24h flow per pool, which sets how fast a pool refills between slices |
 | `onchain/networks/solana/pools/{pool}/ohlcv/day` | daily closes for the volatility side of the risk band |
 
+calls go to the paid key if set, then a free demo key, then the public geckoterminal feed, so a missing or expired key never stops a scan.
+
 ## how solana is used
 
+- **wallet holdings** via `getBalance` + `getTokenAccountsByOwner`, both token programs, summed per mint. tokens jupiter has no price for are left out.
 - **onchain reserves** via `getMultipleAccounts`: pool vaults and mint accounts are read straight from chain, so exit value on constant-product pools (pump.fun, pumpswap, raydium cp) is exact math on live reserves, fees included.
 - **jupiter quotes** (`swap/v1`, `price/v3`) for routed tokens and as a live cross-check on the local math (median gap 0.000% on cp pools).
 - **jupiter trigger v2 dca** for execution: auth by wallet signature, deposit to a jupiter vault, dca order, cancel. a server proxy forwards only allowlisted paths.

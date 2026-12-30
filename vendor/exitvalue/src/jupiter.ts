@@ -86,3 +86,24 @@ export async function prewarmPrices(mints: string[]): Promise<void> {
     for (const m of ids) { const p = r?.[m]?.usdPrice; if (typeof p === 'number') priceCache.set(m, { at: Date.now(), p }); }
   }
 }
+
+export const cachedPrice = (mint: string): number | null => priceCache.get(mint)?.p ?? null;
+
+// Symbol, top 10 share and holder count from Jupiter's token list: up to 100 mints per call.
+export type Meta = { symbol: string; top10Pct: number | null; holders: number | null };
+const metaCache = new Map<string, Meta | null>();
+export async function tokenMeta(mints: string[]): Promise<Map<string, Meta>> {
+  const todo = [...new Set(mints)].filter(m => !metaCache.has(m));
+  for (let i = 0; i < todo.length; i += 100) {
+    const ids = todo.slice(i, i + 100);
+    let r: any = null;
+    for (let a = 0; a < 3 && !Array.isArray(r); a++) {
+      if (a) await new Promise(s => setTimeout(s, 1500 * a));
+      r = await paced(() => fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${ids.join(',')}`).then(r => (r.ok ? r.json() : null))).catch(() => null);
+    }
+    if (!Array.isArray(r)) continue;          // failed: not cached, so the next scan asks again
+    for (const m of ids) metaCache.set(m, null);
+    for (const t of r) metaCache.set(t.id, { symbol: String(t.symbol ?? '?'), top10Pct: t.audit?.topHoldersPercentage ?? null, holders: t.holderCount ?? null });
+  }
+  return new Map(mints.flatMap(m => { const v = metaCache.get(m); return v ? [[m, v] as const] : []; }));
+}
